@@ -104,6 +104,8 @@ extern int* hover_text_x;
 extern int* hover_text_y;
 
 extern uint32_t* no_pickup;
+extern int* click_region;
+extern uint32_t* click_region_valid;
 
 extern uintptr_t mpqLoad_Fn;
 extern mpqOpenFile_t mpqOpenFile;

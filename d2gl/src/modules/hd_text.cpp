@@ -234,6 +234,13 @@ bool HDText::drawText(const wchar_t* str, int x, int y, uint32_t color, uint32_t
 	if (!ISGLIDE3X())
 		pos.y += font->getFontSize() * 0.08f;
 
+	// map texts under a window Reign of Shadow draws over the game (the transmog window, D2Client's click region)
+	if (App.game.draw_stage == DrawStage::Map) {
+		const auto size = font->getTextSize(str);
+		if (d2::isInClickRegion(x, y - (int)size.y, x + (int)size.x, y))
+			return true;
+	}
+
 	// map texts under a panel: names (size 6), also the level name and version at the top right (Reign of Shadow, 1024x768)
 	if (App.game.draw_stage == DrawStage::Map && *d2::screen_shift != SCREENPANEL_NONE) {
 		const auto center = (int)(*d2::screen_width / 2);
