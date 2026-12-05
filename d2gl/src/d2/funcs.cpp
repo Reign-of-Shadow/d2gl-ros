@@ -61,6 +61,15 @@ bool isEscMenuOpen()
 	return *esc_menu_open || control;
 }
 
+// Whether a box overlaps D2Client's click region (1.10f only; see click_region)
+bool isInClickRegion(int left, int top, int right, int bottom)
+{
+	if (isVerNot(V_110) || !*click_region_valid)
+		return false;
+
+	return left < click_region[2] && right > click_region[0] && top < click_region[3] && bottom > click_region[1];
+}
+
 bool isLangCJK(uint32_t lang_id)
 {
 	return lang_id == LANG_JPN || lang_id == LANG_KOR || lang_id == LANG_CHI;

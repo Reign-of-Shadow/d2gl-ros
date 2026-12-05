@@ -58,6 +58,10 @@ uint8_t* cursor_state3 = (uint8_t*)getProc((DLL_D2CLIENT), (0x11FBB4), (0x1158EC
 int* shake_x = (int*)getProc((DLL_D2CLIENT), (0x119B0C), (0x10F8C8), (0x11C204), (0x11BAFC), (0x11B9B4), (0x11BF00), (0x11CA6C), (0x3B9538));
 int* shake_y = (int*)getProc((DLL_D2CLIENT), (0x116454), (0x10C20C), (0x10027C), (0xFD944), (0xFD114), (0x10B9DC), (0xFC3DC), (0x3B8D20));
 
+// D2Client's click region (1.10f): units inside it are not selected. Reign of Shadow sets it to a window it draws over
+// the game (the transmog window), so map texts under it are hidden too
+int* click_region = (int*)getProc((DLL_D2CLIENT), (), (0x10B9D4), (), (), (), (), (), ());
+uint32_t* click_region_valid = (uint32_t*)getProc((DLL_D2CLIENT), (), (0x10B9F0), (), (), (), (), (), ());
 uint32_t* no_pickup = (uint32_t*)getProc((DLL_D2CLIENT), (), (0x10B9E4), (0x11C43C), (0x11C32C), (0x11C114), (0x11C2F0), (0x11D574), (0x3A6A90));
 
 int* hover_text_x = (int*)getProc((DLL_D2CLIENT), (0xEFB60), (0xEEA28), (0xDD174), (0xED8D4), (0xDD9EC), (0xDBC54), (0xF7F98), (0x30F854));
