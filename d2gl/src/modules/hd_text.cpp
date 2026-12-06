@@ -234,10 +234,11 @@ bool HDText::drawText(const wchar_t* str, int x, int y, uint32_t color, uint32_t
 	if (!ISGLIDE3X())
 		pos.y += font->getFontSize() * 0.08f;
 
-	// map texts under a window Reign of Shadow draws over the game (the transmog window, D2Client's click region)
+	// map texts under a window Reign of Shadow draws over the game (the transmog window, D2Client's click region; the
+	// options menu and other windows the mod tells of with RoS_WindowCoversArea)
 	if (App.game.draw_stage == DrawStage::Map) {
 		const auto size = font->getTextSize(str);
-		if (d2::isInClickRegion(x, y - (int)size.y, x + (int)size.x, y))
+		if (d2::isInClickRegion(x, y - (int)size.y, x + (int)size.x, y) || (d2::windowCoversArea && d2::windowCoversArea(x, y - (int)size.y, x + (int)size.x, y)))
 			return true;
 	}
 
@@ -253,6 +254,13 @@ bool HDText::drawText(const wchar_t* str, int x, int y, uint32_t color, uint32_t
 			if (x + (int)size.x > center)
 				return true;
 		}
+	}
+
+	// with D2ExpRes the view isn't shifted for the inventory or the skill tree: the map texts at the top right under them
+	if (App.game.draw_stage == DrawStage::Map && *d2::screen_shift == SCREENPANEL_NONE && (d2::is_ui_window(d2::UI_WINDOW_INVENTORY) || d2::is_ui_window(d2::UI_WINDOW_SKILL))) {
+		const auto size = font->getTextSize(str);
+		if (x + (int)size.x > (int)(*d2::screen_width / 2))
+			return true;
 	}
 
 	static bool map_text = false;
@@ -1135,6 +1143,13 @@ static bool mapInfoByMiniMap()
 	return App.hd_text.active && modules::MiniMap::Instance().isActive();
 }
 
+// a window over the top right, where the clock and the FPS counter are: with D2ExpRes (1024x768) the game doesn't shift
+// the view for a panel, so screen_shift stays SCREENPANEL_NONE while the inventory or the skill tree is open
+static bool mapInfoCovered()
+{
+	return *d2::screen_shift != SCREENPANEL_NONE || d2::is_ui_window(d2::UI_WINDOW_INVENTORY) || d2::is_ui_window(d2::UI_WINDOW_SKILL);
+}
+
 static void clockString(wchar_t* str, size_t len, bool colored, bool separator)
 {
 	tm local_time;
@@ -1152,7 +1167,7 @@ void HDText::mapInfoText(const wchar_t* str, int& x, int y)
 {
 	if (App.game.screen != GameScreen::InGame || App.game.draw_stage != DrawStage::Map || HDText::Instance().getTextSize() == 6)
 		return;
-	if (*d2::screen_shift != SCREENPANEL_NONE || mapInfoByMiniMap())
+	if (mapInfoCovered() || mapInfoByMiniMap())
 		return;
 
 	if (g_map_info.lines == 0) {
@@ -1172,7 +1187,7 @@ void HDText::mapInfoText(const wchar_t* str, int& x, int y)
 
 void HDText::drawMapInfo()
 {
-	if (App.game.screen != GameScreen::InGame || !g_map_info.lines || mapInfoByMiniMap())
+	if (App.game.screen != GameScreen::InGame || !g_map_info.lines || mapInfoByMiniMap() || mapInfoCovered())
 		return;
 
 	const auto old_size = HDText::Instance().getTextSize();
@@ -1198,7 +1213,7 @@ void HDText::drawFpsCounter()
 {
 	if (!App.show_fps || App.game.screen != GameScreen::InGame)
 		return;
-	if (g_map_info.lines && !mapInfoByMiniMap()) // at the top right, drawMapInfo
+	if (g_map_info.lines && !mapInfoByMiniMap() && !mapInfoCovered()) // at the top right, drawMapInfo
 		return;
 
 	static wchar_t str[20] = { 0 };
