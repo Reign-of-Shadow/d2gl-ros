@@ -26,6 +26,14 @@ namespace d2gl {
 
 D2GLApp App;
 
+enum class VideoMode {
+	Unknown,
+	Glide,
+	DDraw,
+	Direct3D,
+	Gdi,
+};
+
 void checkCompatibilityMode()
 {
 	char buffer[1024] = { 0 };
@@ -40,22 +48,65 @@ void checkCompatibilityMode()
 	}
 }
 
-DWORD RegQueryValueDWORD(HKEY hKey, LPCSTR szSubKey, LPCSTR szValueName, int nDefault)
+DWORD RegQueryValueDWORD(HKEY hKey, LPCSTR szSubKey, LPCSTR szValueName, DWORD nDefault)
 {
-	BYTE Data[4] = {0};
-	DWORD cbData = sizeof(DWORD);
 	HKEY phkResult = 0;
-
-	if (RegOpenKeyExA(hKey, szSubKey, 0, KEY_QUERY_VALUE, &phkResult)) {
+	if (RegOpenKeyExA(hKey, szSubKey, 0, KEY_QUERY_VALUE, &phkResult) != ERROR_SUCCESS)
 		return nDefault;
-	}
 
-	if (!RegQueryValueExA(phkResult, szValueName, 0, 0, Data, &cbData)) {
-		return *(DWORD*)Data;
-	}
+	DWORD value = nDefault;
+	DWORD type = 0;
+	DWORD cbData = sizeof(value);
+	if (RegQueryValueExA(phkResult, szValueName, 0, &type, (LPBYTE)&value, &cbData) != ERROR_SUCCESS || type != REG_DWORD)
+		value = nDefault;
 
 	RegCloseKey(phkResult);
-	return nDefault;
+	return value;
+}
+
+static std::vector<std::string> commandLineArguments(const std::string& command_line)
+{
+	std::vector<std::string> arguments;
+	std::string argument;
+	bool quoted = false;
+	for (const char c : command_line) {
+		if (c == '"')
+			quoted = !quoted;
+		else if ((c == ' ' || c == '\t') && !quoted) {
+			if (!argument.empty())
+				arguments.push_back(argument);
+			argument.clear();
+		} else
+			argument += c;
+	}
+	if (!argument.empty())
+		arguments.push_back(argument);
+
+	return arguments;
+}
+
+static bool hasArgument(const std::string& command_line, const char* name)
+{
+	const auto arguments = commandLineArguments(command_line);
+	return std::find(arguments.begin(), arguments.end(), name) != arguments.end();
+}
+
+static VideoMode videoModeFromCommandLine(const std::string& command_line)
+{
+	VideoMode video_mode = VideoMode::Unknown;
+	for (const auto& argument : commandLineArguments(command_line)) {
+		if (argument == "-3dfx" || argument == "-glide" || argument == "-opengl")
+			video_mode = VideoMode::Glide;
+		else if (argument == "-d3d")
+			video_mode = VideoMode::Direct3D;
+		else if (argument == "-ddraw")
+			video_mode = VideoMode::DDraw;
+	}
+
+	if (video_mode != VideoMode::Glide && hasArgument(command_line, "-w"))
+		return VideoMode::Gdi;
+
+	return video_mode;
 }
 
 void dllAttach(HMODULE hmodule)
@@ -68,33 +119,40 @@ void dllAttach(HMODULE hmodule)
 		return;
 	}
 
-	//bool flag_3dfx = command_line.find("-3dfx") != std::string::npos;
-	//flag_3dfx = !flag_3dfx ? *d2::video_mode == 4 : flag_3dfx;
-
-	//if ((App.api == Api::Glide && !flag_3dfx) || (App.api == Api::DDraw && flag_3dfx))
-
 	static char acPath[MAX_PATH] = { 0 };
-	char* pcTemp = 0;
 	GetModuleFileNameA(hmodule, acPath, sizeof(acPath));
-	pcTemp = strrchr(acPath, '\\');
-	if (pcTemp != 0) {
-		*(char*)(pcTemp) = 0;
-		if (RegQueryValueDWORD(HKEY_CURRENT_USER, "Software\\Blizzard Entertainment\\Diablo II\\VideoConfig", "Render", 3) == 3) {
-			App.api = Api::Glide;
-			// if called from ddraw.dll, return
-			if (!_stricmp((char*)(pcTemp + 1), "ddraw.dll")) 
-				return;
-		} else if (RegQueryValueDWORD(HKEY_CURRENT_USER, "Software\\Blizzard Entertainment\\Diablo II\\VideoConfig", "Render", 0) == 0) {
-			App.api = Api::DDraw;
-			// if called from glide3x.dll, return
-			if (!_stricmp((char*)(pcTemp + 1), "glide3x.dll")) 
-		return;
-		} else if (RegQueryValueDWORD(HKEY_CURRENT_USER, "Software\\Blizzard Entertainment\\Diablo II\\VideoConfig", "Render", 1) == 1) {
-			return; // if direct3d
+	const char* module_name = strrchr(acPath, '\\');
+	module_name = module_name ? module_name + 1 : acPath;
+	const bool is_ddraw_dll = !_stricmp(module_name, "ddraw.dll");
+	const bool is_glide_dll = !_stricmp(module_name, "glide3x.dll");
+
+	// The renderer the game starts with. The command line decides, as in the game: the last of -3dfx, -glide, -opengl
+	// (Glide), -d3d and -ddraw wins, and -w without a Glide switch is GDI. Reign of Shadow's RoS.dll and D2Glide.dll
+	// load glide3x.dll in every video mode: hooking the game for Glide while it draws with DirectDraw, Direct3D or GDI
+	// broke these modes. Only without a video switch the registry decides, as D2SE writes it there.
+	const VideoMode video_mode = videoModeFromCommandLine(command_line);
+	switch (video_mode) {
+		case VideoMode::Glide: App.api = Api::Glide; break;
+		case VideoMode::DDraw: App.api = Api::DDraw; break;
+		case VideoMode::Direct3D:
+		case VideoMode::Gdi: return;
+		case VideoMode::Unknown: {
+			const DWORD render = RegQueryValueDWORD(HKEY_CURRENT_USER, "Software\\Blizzard Entertainment\\Diablo II\\VideoConfig", "Render", 3);
+			if (render == 3)
+				App.api = Api::Glide;
+			else if (render == 0)
+				App.api = Api::DDraw;
+			else
+				return; // Direct3D
+			break;
 		}
 	}
 
-	if (command_line.find("-w ") != std::string::npos || command_line.find("-w") == command_line.length() - 2) {
+	// Only the wrapper of the renderer in use hooks the game
+	if ((App.api == Api::Glide && is_ddraw_dll) || (App.api == Api::DDraw && is_glide_dll))
+		return;
+
+	if (hasArgument(command_line, "-w")) {
 		if (App.api == Api::Glide) {
 			MessageBoxA(NULL, "D2GL Glide wrapper is not compatible with \"-w\" flag.\nRemove \"-w\" flag and run game again.", "Unsupported argument detected!", MB_OK | MB_ICONWARNING);
 			exit(1);

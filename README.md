@@ -13,6 +13,10 @@ fix, which v1.3.3 has itself) and the changes below. Later versions of the origi
 
 - **Gamma:** linear until the game loads a table. With contrast 0 the game only calls `guGammaCorrectionRGB(1, 1, 1)`,
   which the D2SE build ignores, and every color of the game was black.
+- **Video mode** comes from the command line, as in the game: the last of `-3dfx`, `-glide`, `-opengl` (Glide), `-d3d`
+  and `-ddraw` wins, and `-w` without a Glide switch is GDI; the registry (`VideoConfig\Render`, written by D2SE) only
+  decides without one. RoS.dll and D2Glide.dll load glide3x.dll in every mode, and D2GL hooked the game for Glide
+  whenever that value was missing or 3, so DirectDraw and Direct3D did not work (and `-w` ended the game with a message).
 - **D2ExpRes.ini** is read from the game folder (it was looked up in the Windows folder, so the high resolution was
   always 1280x768 and the picture off center).
 - **D2ExpRes skip:** the `jmp` that skips D2ExpRes's patches for Sven's glide3x goes to +0x20D2 in Reign of Shadow's
