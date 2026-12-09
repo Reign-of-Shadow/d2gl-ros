@@ -39,6 +39,7 @@ Wrapper::Wrapper()
 Wrapper::~Wrapper()
 {
 	delete[] g_glide_texture.memory;
+	free(m_movie_buffer.lfbPtr);
 }
 
 void Wrapper::onBufferClear()
@@ -242,13 +243,22 @@ void Wrapper::grTexDownloadTable(void* data)
 FxBool Wrapper::grLfbLock(GrLfbWriteMode_t write_mode, GrOriginLocation_t origin, GrLfbInfo_t* info)
 {
 	if (write_mode == GR_LFBWRITEMODE_8888 && origin == GR_ORIGIN_UPPER_LEFT && info) {
-		if (!m_movie_buffer.lfbPtr) {
-			m_movie_buffer.lfbPtr = malloc(640 * 480 * 4);
-			m_movie_buffer.strideInBytes = 640 * 4;
+		// The game writes the video frame centered in the screen it opened for the video, with the stride given here:
+		// with D2ExpRes that is 1024x768 and not 640x480 (D2X_OUT_640x292.BIK goes to x 192, y 238), which wrote past
+		// a 640x480 buffer and crashed binkw32.dll. The buffer has the size of that screen (grSstWinOpen), at least 640x480.
+		const glm::uvec2 size = { (std::max)(App.game.size.x, 640u), (std::max)(App.game.size.y, 480u) };
+
+		if (!m_movie_buffer.lfbPtr || m_movie_buffer_size != size) {
+			free(m_movie_buffer.lfbPtr);
+			m_movie_buffer.lfbPtr = calloc((size_t)size.x * size.y, 4);
+			if (!m_movie_buffer.lfbPtr) {
+				m_movie_buffer_size = { 0, 0 };
+				return FXFALSE;
+			}
+			m_movie_buffer.strideInBytes = size.x * 4;
 			m_movie_buffer.writeMode = write_mode;
 			m_movie_buffer.origin = origin;
-			if (m_movie_buffer.lfbPtr)
-				memset(m_movie_buffer.lfbPtr, 0, 640 * 480 * 4);
+			m_movie_buffer_size = size;
 		}
 		*info = m_movie_buffer;
 
@@ -260,8 +270,20 @@ FxBool Wrapper::grLfbLock(GrLfbWriteMode_t write_mode, GrOriginLocation_t origin
 
 FxBool Wrapper::grLfbUnlock()
 {
+	if (!m_movie_buffer.lfbPtr)
+		return FXTRUE;
+
 	App.game.screen = GameScreen::Movie;
-	ctx->getCommandBuffer()->gameTextureUpdate((uint8_t*)m_movie_buffer.lfbPtr, { 640, 480 }, 4);
+
+	// the movie texture is 640x480: the centered 640x480 part of the screen, where the game puts the video
+	const glm::uvec2 size = m_movie_buffer_size;
+	const uint32_t offset_x = (size.x - 640) / 2;
+	const uint32_t offset_y = (size.y - 480) / 2;
+	m_movie_frame.resize(640 * 480 * 4);
+	const uint8_t* src = (const uint8_t*)m_movie_buffer.lfbPtr + ((size_t)offset_y * size.x + offset_x) * 4;
+	for (uint32_t y = 0; y < 480; y++)
+		memcpy(&m_movie_frame[(size_t)y * 640 * 4], src + (size_t)y * m_movie_buffer.strideInBytes, 640 * 4);
+	ctx->getCommandBuffer()->gameTextureUpdate(m_movie_frame.data(), { 640, 480 }, 4);
 
 	onBufferClear();
 	onBufferSwap();

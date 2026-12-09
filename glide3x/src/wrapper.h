@@ -22,6 +22,7 @@
 
 #define __MSC__
 #include <glide3/glide.h>
+#include <vector>
 
 namespace d2gl {
 
@@ -36,6 +37,8 @@ class Wrapper {
 	bool m_swapped = true;
 	uint32_t m_gamma_hash = 0;
 	GrLfbInfo_t m_movie_buffer = { 0 };
+	glm::uvec2 m_movie_buffer_size = { 0, 0 };
+	std::vector<uint8_t> m_movie_frame;
 	std::unique_ptr<TextureManager> m_texture_manager;
 
 public:
