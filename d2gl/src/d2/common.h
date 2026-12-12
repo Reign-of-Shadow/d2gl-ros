@@ -64,6 +64,7 @@ typedef void(__fastcall* drawNormalTextEx_t)(const wchar_t* str, int x, int y, u
 typedef void(__fastcall* drawFramedText_t)(const wchar_t* str, int x, int y, uint32_t color, uint32_t centered);
 typedef void(__cdecl* framedTextPosition_t)(const wchar_t* str, int* x, int* y, int centered);
 typedef BOOL(__cdecl* windowCoversArea_t)(int left, int top, int right, int bottom);
+typedef DWORD(__cdecl* windowDrawSerial_t)();
 typedef void(__fastcall* drawRectangledText_t)(const wchar_t* str, int x, int y, uint32_t rect_color, uint32_t rect_transparency, uint32_t color);
 typedef uint32_t(__fastcall* getNormalTextWidth_t)(const wchar_t* str);
 typedef uint32_t(__fastcall* getNormalTextNWidth_t)(const wchar_t* str, const int n_chars);
@@ -149,6 +150,8 @@ extern drawFramedText_t drawFramedText;
 extern drawFramedText_t drawFramedTextForeign;
 extern framedTextPosition_t framedTextPosition;
 extern windowCoversArea_t windowCoversArea;
+extern windowDrawSerial_t windowDrawSerial;
+extern DWORD window_serial_ui_begin;
 extern drawRectangledText_t drawRectangledText;
 extern getNormalTextWidth_t getNormalTextWidth;
 extern getNormalTextNWidth_t getNormalTextNWidth;

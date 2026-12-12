@@ -108,6 +108,8 @@ drawFramedText_t drawFramedText = (drawFramedText_t)getProc((DLL_D2WIN), (-10129
 drawFramedText_t drawFramedTextForeign = nullptr;
 framedTextPosition_t framedTextPosition = nullptr;
 windowCoversArea_t windowCoversArea = nullptr;
+windowDrawSerial_t windowDrawSerial = nullptr;
+DWORD window_serial_ui_begin = 0;
 drawRectangledText_t drawRectangledText = (drawRectangledText_t)getProc((DLL_D2WIN), (-10132), (-10132), (-10009), (-10103), (-10082), (-10013), (-10078), (0x1023B0));
 getNormalTextWidth_t getNormalTextWidth = (getNormalTextWidth_t)getProc((DLL_D2WIN), (-10121), (-10121), (-10034), (-10128), (-10132), (-10028), (-10150), (0x101820));
 getNormalTextNWidth_t getNormalTextNWidth = (getNormalTextNWidth_t)getProc((DLL_D2WIN), (-10122), (-10122), (-10015), (-10111), (-10041), (-10055), (-10148), (0x1017D0));
@@ -292,8 +294,10 @@ void hookForeignFramedText()
 	drawFramedTextForeign = (drawFramedText_t)target;
 	// the mod's position fixes for these texts, which its function does before it stores them (Reign of Shadow)
 	framedTextPosition = (framedTextPosition_t)GetProcAddress(target_module, "RoS_FramedTextPosition");
-	// whether a window of the mod (its options menu) covers a screen area: the map texts under it are left out
+	// whether a window of the mod (its options menu, the transmog window) covers a screen area: the map texts under it are left out
 	windowCoversArea = (windowCoversArea_t)GetProcAddress(target_module, "RoS_WindowCoversArea");
+	// how many windows of the mod were drawn so far: UI texts drawn before a window in a frame and under it are left out
+	windowDrawSerial = (windowDrawSerial_t)GetProcAddress(target_module, "RoS_WindowDrawSerial");
 	DetourTransactionBegin();
 	DetourUpdateThread(GetCurrentThread());
 	DetourAttach(&(PVOID&)drawFramedTextForeign, drawFramedTextForeignHooked);
