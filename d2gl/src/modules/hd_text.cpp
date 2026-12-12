@@ -242,6 +242,15 @@ bool HDText::drawText(const wchar_t* str, int x, int y, uint32_t color, uint32_t
 			return true;
 	}
 
+	// texts of the UI drawn before a window of Reign of Shadow in this frame and under it (the names and numbers of the
+	// party portraits): the window covers their images, in the HD layer the texts showed through it. The UI after the
+	// automap (the portraits, the panels) is drawn in the HUD stage
+	if ((App.game.draw_stage == DrawStage::UI || App.game.draw_stage == DrawStage::HUD) && d2::windowDrawSerial && d2::windowCoversArea && d2::windowDrawSerial() == d2::window_serial_ui_begin) {
+		const auto size = font->getTextSize(str);
+		if (d2::windowCoversArea(x, y - (int)size.y, x + (int)size.x, y))
+			return true;
+	}
+
 	// map texts under a panel: names (size 6), also the level name and version at the top right (Reign of Shadow, 1024x768)
 	if (App.game.draw_stage == DrawStage::Map && *d2::screen_shift != SCREENPANEL_NONE) {
 		const auto center = (int)(*d2::screen_width / 2);
