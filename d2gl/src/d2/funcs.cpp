@@ -217,6 +217,8 @@ void automapDrawEnd()
 
 void uiDrawBegin()
 {
+	if (windowDrawSerial)
+		window_serial_ui_begin = windowDrawSerial();
 	App.game.draw_stage = DrawStage::UI;
 	App.context->onStageChange();
 }
