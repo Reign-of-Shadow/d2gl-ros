@@ -18,6 +18,8 @@
 
 #include "pch.h"
 #include "d2gl.h"
+#include "option/menu.h"
+#include "win32.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +44,17 @@ __declspec(dllexport) BOOL __stdcall d2glConfigQueryImpl(D2GLConfigId config_id)
 __declspec(dllexport) void __stdcall setCustomScreenSize(uint32_t width, uint32_t height)
 {
 	d2gl::App.game.custom_size = { width, height };
+}
+
+// Opens the options menu (as Ctrl+O does) or closes it when it is open; for a menu entry of the game (Reign of Shadow's
+// Esc menu). Called on the window's thread, from the game's handling of a window message.
+__declspec(dllexport) void __stdcall d2glToggleMenu()
+{
+	d2gl::option::Menu::instance().toggle();
+	if (d2gl::option::Menu::instance().isVisible())
+		d2gl::win32::setCursorUnlock();
+	else
+		d2gl::win32::setCursorLock();
 }
 
 #ifdef __cplusplus
