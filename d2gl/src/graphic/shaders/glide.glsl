@@ -74,7 +74,15 @@ void main()
 		if (v_Flags.x == 1u && red == 0.0)
 			discard;
 
-		FragColor = v_Color1 * u_Palette[int(red * 255)];
+		if (v_TexIds.y > 0)
+		{
+			// RGB 565: the high bytes are v_TexIds.y rows below the low bytes
+			float high = texture(u_Texture, vec3(v_TexCoord.x, v_TexCoord.y + float(v_TexIds.y) / 512.0, v_TexIds.x)).r;
+			int color = int(high * 255.0 + 0.5) * 256 + int(red * 255.0 + 0.5);
+			FragColor = v_Color1 * vec4(float(color >> 11) / 31.0, float((color >> 5) & 63) / 63.0, float(color & 31) / 31.0, 1.0);
+		}
+		else
+			FragColor = v_Color1 * u_Palette[int(red * 255)];
 	}
 
 	FragColor.r = u_Gamma[int(FragColor.r * 255)].r;

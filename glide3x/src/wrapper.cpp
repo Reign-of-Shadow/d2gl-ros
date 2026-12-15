@@ -200,9 +200,11 @@ void Wrapper::grTexSource(GrChipID_t tmu, FxU32 start_address, GrTexInfo* info)
 
 	const auto frame_index = ctx->getFrameIndex();
 	const auto frame_count = ctx->getFrameCount();
-	const auto sub_tex_info = m_texture_manager->getSubTextureInfo(start_address, size, width, height, frame_count);
+	const bool is_rgb565 = isRGB565(info, size, height);
+	const auto sub_tex_info = m_texture_manager->getSubTextureInfo(start_address, size, width, is_rgb565 ? height * 2 : height, frame_count);
 	if (sub_tex_info) {
-		ctx->setVertexTexNum({ sub_tex_info->tex_num, 0 });
+		// the second number: the rows from the low bytes to the high bytes of an RGB 565 texture, 0 = palette texture
+		ctx->setVertexTexNum({ sub_tex_info->tex_num, (uint16_t)(is_rgb565 ? height : 0) });
 		ctx->setVertexOffset(sub_tex_info->offset);
 		ctx->setVertexTexShift(sub_tex_info->shift);
 	}
@@ -213,6 +215,19 @@ void Wrapper::grTexDownloadMipMap(GrChipID_t tmu, FxU32 start_address, GrTexInfo
 	uint32_t width, height;
 	uint32_t size = Wrapper::getTexSize(info, width, height);
 	start_address += GLIDE_TEX_MEMORY * tmu;
+
+	if (isRGB565(info, size, height)) {
+		// the texture array has one byte per pixel: the low bytes of the picture, below them the high bytes
+		const uint32_t count = width * height;
+		const uint8_t* src = (const uint8_t*)info->data;
+		uint8_t* dst = g_glide_texture.memory + start_address;
+		for (uint32_t i = 0; i < count; i++) {
+			dst[i] = src[i * 2];
+			dst[count + i] = src[i * 2 + 1];
+		}
+		g_glide_texture.hash[start_address] = helpers::hash(dst, count * 2);
+		return;
+	}
 
 	memcpy(g_glide_texture.memory + start_address, info->data, width * height);
 	g_glide_texture.hash[start_address] = helpers::hash(info->data, width * height);
@@ -375,6 +390,13 @@ const char* Wrapper::grGetString(FxU32 pname)
 		case GR_VERSION: return "3.1";
 	}
 	return "";
+}
+
+// The banner of the Battle.net lobby (a PCX picture or a Smacker video in two textures of 256x64) is the only texture
+// the game does not send as palette indices. Both halves of its bytes have to fit into one sub texture.
+bool Wrapper::isRGB565(const GrTexInfo* info, uint32_t size, uint32_t height)
+{
+	return info->format == GR_TEXFMT_RGB_565 && height * 2 <= size;
 }
 
 uint32_t Wrapper::getTexSize(GrTexInfo* info, uint32_t& width, uint32_t& height)

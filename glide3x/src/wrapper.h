@@ -69,6 +69,7 @@ public:
 	static FxU32 grGet(FxU32 pname, FxI32& params);
 	static const char* grGetString(FxU32 pname);
 
+	static bool isRGB565(const GrTexInfo* info, uint32_t size, uint32_t height);
 	static uint32_t getTexSize(GrTexInfo* info, uint32_t& width, uint32_t& height);
 };
 
