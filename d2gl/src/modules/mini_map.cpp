@@ -20,6 +20,7 @@
 #include "mini_map.h"
 #include "d2/common.h"
 #include "hd_text.h"
+#include "helpers.h"
 
 namespace d2gl::modules {
 
@@ -46,16 +47,45 @@ void MiniMap::resize()
 	m_bg->setSize(m_size + padding * 2.0f);
 	m_bg->setExtra(m_size + padding * 2.0f);
 	m_bg->setPosition(m_pos);
+	m_bottom = m_pos.y + m_size.y + padding.y * 2.0f;
 
 	m_map->setSize(m_size);
 	m_map->setPosition(m_pos + padding);
 	m_map->setTexCoord({ r_x, r_y, 1.0f - r_x, 1.0f - r_y });
 }
 
+// The game draws its warnings for worn equipment and low ammunition at the top right, where the minimap covers them: how
+// far to move them down. Both move by the same distance, the one that puts the equipment right below the minimap (and
+// below the map texts, if they are there), so the ammunition stays below the equipment.
+int MiniMap::getWarningIconShift(d2::CellContext* cell)
+{
+	if (isVerNot(V_110) || !isActive() || !cell || App.game.screen != GameScreen::InGame)
+		return 0;
+	if (*d2::automap_on || *d2::screen_shift != SCREENPANEL_NONE)
+		return 0;
+
+	const auto cell_file = d2::getCellFile(cell);
+	const auto equipment = *d2::durability_icon;
+	if (!cell_file || !equipment || (cell_file != equipment && cell_file != *d2::quantity_icon))
+		return 0;
+
+	// the equipment is one image per slot around the same point, y 110 without the automap; images are drawn upwards
+	int top = 0;
+	for (DWORD i = 0; i < equipment->numdirs * equipment->numcells; i++)
+		top = std::min(top, (int)equipment->cells[i]->yoffs - (int)equipment->cells[i]->height);
+	top += 110;
+
+	const float bottom = std::max(m_bottom, m_text_bottom);
+	return std::max((int)bottom + 5 - top, 0);
+}
+
 void MiniMap::draw()
 {
 	static wchar_t time_str[20] = { 0 };
 	static tm gmt_time;
+
+	m_text_bottom = m_next_text_bottom;
+	m_next_text_bottom = 0.0f;
 
 	if (*d2::screen_shift == SCREENPANEL_NONE) {
 		if (!d2::isEscMenuOpen() && !*d2::automap_on) {

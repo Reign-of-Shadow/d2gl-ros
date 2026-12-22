@@ -62,6 +62,11 @@ int* shake_y = (int*)getProc((DLL_D2CLIENT), (0x116454), (0x10C20C), (0x10027C),
 // the game (the transmog window), so map texts under it are hidden too
 int* click_region = (int*)getProc((DLL_D2CLIENT), (), (0x10B9D4), (), (), (), (), (), ());
 uint32_t* click_region_valid = (uint32_t*)getProc((DLL_D2CLIENT), (), (0x10B9F0), (), (), (), (), (), ());
+
+// D2Client's warnings at the top right (1.10f): worn or broken equipment (Panel/DuroIcon), low or missing ammunition (Panel/invwarn)
+CellFile** durability_icon = (CellFile**)getProc((DLL_D2CLIENT), (), (0x115E28), (), (), (), (), (), ());
+CellFile** quantity_icon = (CellFile**)getProc((DLL_D2CLIENT), (), (0x115E58), (), (), (), (), (), ());
+
 uint32_t* no_pickup = (uint32_t*)getProc((DLL_D2CLIENT), (), (0x10B9E4), (0x11C43C), (0x11C32C), (0x11C114), (0x11C2F0), (0x11D574), (0x3A6A90));
 
 int* hover_text_x = (int*)getProc((DLL_D2CLIENT), (0xEFB60), (0xEEA28), (0xDD174), (0xED8D4), (0xDD9EC), (0xDBC54), (0xF7F98), (0x30F854));

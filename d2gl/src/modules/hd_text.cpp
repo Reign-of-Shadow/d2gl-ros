@@ -300,6 +300,7 @@ bool HDText::drawText(const wchar_t* str, int x, int y, uint32_t color, uint32_t
 				} else if (!App.mini_map.text_over) {
 					pos.x += 7.0f;
 					pos.y += (float)App.mini_map.height.value - 5.0f;
+					modules::MiniMap::Instance().setTextBottom(pos.y);
 				}
 			}
 			m_map_text_line++;
