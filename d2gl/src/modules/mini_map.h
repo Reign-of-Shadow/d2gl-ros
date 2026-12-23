@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "d2/structs.h"
+
 namespace d2gl::modules {
 
 class MiniMap {
@@ -25,6 +27,9 @@ class MiniMap {
 	glm::vec2 m_pos = { 0.0f, 0.0f };
 	glm::vec2 m_size = { 0.0f, 0.0f };
 	uint32_t m_time_width = 0;
+	float m_bottom = 0.0f;
+	float m_text_bottom = 0.0f;
+	float m_next_text_bottom = 0.0f;
 
 	MiniMap();
 	~MiniMap() = default;
@@ -38,6 +43,10 @@ public:
 
 	inline bool isActive() { return ISGLIDE3X() && App.mini_map.active; }
 	inline uint32_t getTimeWidth() const { return m_time_width; }
+
+	// lower end of a map text drawn below the minimap ("Text over map" off)
+	inline void setTextBottom(float y) { m_next_text_bottom = y; }
+	int getWarningIconShift(d2::CellContext* cell);
 
 	void resize();
 	void draw();

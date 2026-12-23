@@ -21,6 +21,7 @@
 #include "common.h"
 #include "helpers.h"
 #include "modules/hd_text.h"
+#include "modules/mini_map.h"
 #include "modules/motion_prediction.h"
 #include "stubs.h"
 
@@ -239,6 +240,8 @@ void __stdcall drawImageHooked(CellContext* cell, int x, int y, uint32_t gamma, 
 {
 	if (App.hd_cursor && App.game.draw_stage >= DrawStage::Cursor)
 		return;
+
+	y += modules::MiniMap::Instance().getWarningIconShift(cell);
 
 	if (modules::HDText::Instance().drawImage(cell, x, y, draw_mode)) {
 		const auto pos = modules::MotionPrediction::Instance().drawImage(x, y, D2DrawFn::Image, gamma, draw_mode);
