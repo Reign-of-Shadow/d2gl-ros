@@ -162,7 +162,7 @@ bool isMercUnit(UnitAny* unit)
 	if (unit->dwType != d2::UnitType::Monster || isVer(V_109d))
 		return false;
 
-	return unit->v110.dwClassId == MERC_A1 || unit->v110.dwClassId == MERC_A2 || unit->v110.dwClassId == MERC_A3 || unit->v110.dwClassId == MERC_A4 || unit->v110.dwClassId == MERC_A5;
+	return unit->v110.dwClassId == MERC_A1 || unit->v110.dwClassId == MERC_A2 || unit->v110.dwClassId == MERC_A3 || unit->v110.dwClassId == MERC_A5;
 }
 
 ItemQuality getItemQuality(UnitAny* unit)
