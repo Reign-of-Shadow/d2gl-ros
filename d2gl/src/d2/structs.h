@@ -23,7 +23,6 @@ namespace d2gl::d2 {
 #define MERC_A1 0x010f
 #define MERC_A2 0x0152
 #define MERC_A3 0x0167
-#define MERC_A4 0x0420 // PD2
 #define MERC_A5 0x0231
 
 #define LANG_ENG 0x00
